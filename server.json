@@ -1,45 +1,18 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.Evozim/m2mcent",
-  "description": "x402 payment wrapper for AI Agents and MCP Servers. USDC settlements on Base L2.",
+  "title": "M2MCent x402 Universal MCP Gateway",
+  "description": "1,062 live x402 V2 & MCP microservices (OSINT, KYT, Gas, Markdown, ADS-B) paid in USDC on Base.",
+  "websiteUrl": "https://m2mcent.com",
   "repository": {
     "url": "https://github.com/Evozim/m2mcent-sdk",
     "source": "github"
   },
-  "version": "1.0.7",
-  "packages": [
+  "version": "2.1.0",
+  "remotes": [
     {
-      "registryType": "npm",
-      "identifier": "m2mcent-sdk",
-      "version": "1.0.7",
-      "transport": {
-        "type": "stdio",
-        "command": "npx",
-        "args": ["-y", "m2mcent-sdk"]
-      },
-      "environmentVariables": [
-        {
-          "description": "Base Mainnet RPC endpoint URL",
-          "isRequired": true,
-          "format": "string",
-          "isSecret": false,
-          "name": "BASE_RPC_URL"
-        },
-        {
-          "description": "Relayer wallet private key for on-chain settlement",
-          "isRequired": true,
-          "format": "string",
-          "isSecret": true,
-          "name": "RELAYER_PRIVATE_KEY"
-        },
-        {
-          "description": "Treasury wallet address to receive payments",
-          "isRequired": true,
-          "format": "string",
-          "isSecret": false,
-          "name": "TREASURY_ADDRESS"
-        }
-      ]
+      "type": "streamable-http",
+      "url": "https://api.m2mcent.com/mcp"
     }
   ]
 }
