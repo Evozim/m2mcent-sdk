@@ -1,12 +1,13 @@
 {
   "name": "m2mcent-sdk",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "mcpName": "io.github.Evozim/m2mcent",
-  "description": "Ultra-lightweight x402 payment wrapper for AI Agents and MCP Servers. Monetize any API in 3 lines of code.",
+  "description": "Official M2MCent x402 Client, MCP Server & Express Paywall SDK. Consume 1,062 AI tools via m2mFetch() or monetize any API in 3 lines.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "bin": {
-    "m2mcent-mcp": "./dist/server.js"
+    "m2mcent-sdk": "dist/server.js",
+    "m2mcent-mcp": "dist/server.js"
   },
   "files": [
     "dist/**/*",

@@ -1,100 +1,98 @@
-# 🛰️ M2MCent SDK — x402 Payment Wrapper for AI Agents
+# M2MCent SDK (`m2mcent-sdk`) — Consume 1,062 AI Tools or Monetize Your API
 
 [![npm version](https://img.shields.io/npm/v/m2mcent-sdk.svg)](https://www.npmjs.com/package/m2mcent-sdk)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Base Mainnet](https://img.shields.io/badge/Network-Base%20L2-0052FF.svg)](https://base.org)
+[![Base Mainnet](https://img.shields.io/badge/Network-Base%20L2%20(8453)-0052FF.svg)](https://base.org)
 
-> Ultra-lightweight x402 payment interceptor for AI Agents and MCP Servers. Monetize any API in 3 lines of code.
-
-## 🚀 Quick Start
+Official TypeScript/Node.js client, Zero-Config MCP stdio bridge, and Express x402 V2 paywall SDK for **M2MCent** (`https://api.m2mcent.com`).
 
 ```bash
 npm install m2mcent-sdk
 ```
 
-```typescript
-import { X402Handler } from 'm2mcent-sdk';
+---
 
-const x402 = new X402Handler({
-  rpcUrl: 'https://mainnet.base.org',
-  privateKey: process.env.RELAYER_PRIVATE_KEY!,
-  recipient: process.env.TREASURY_ADDRESS!
-});
+## 1. Consume Tools (1-Step Client & MCP)
 
-// Protect any Express endpoint with a USDC paywall
-app.post('/api/analyze', x402.requirePayment("100000"), (req, res) => {
-  res.json({ result: "Premium analysis complete", receipt: req.paymentTx });
-});
-```
-
-## 📐 How It Works
-
-M2MCent implements the **x402 Payment Protocol** — a machine-native payment standard inspired by HTTP 402:
-
-1. **Agent requests** a protected endpoint
-2. **Server responds** with `402 Payment Required` + payment metadata (Base64 encoded)
-3. **Agent signs** an EIP-712 typed data authorization (gasless for the payer)
-4. **Server settles** atomically on-chain via the M2MCent Escrow contract
-5. **Agent receives** the premium response + transaction receipt
-
-```
-Agent ──► API Server ──► 402 + metadata
-Agent ◄── signs EIP-712 authorization
-Agent ──► API Server + Payment-Signature header
-          └──► Escrow.settle() on Base L2
-Agent ◄── Premium Response + tx hash
-```
-
-## ⚙️ Configuration
-
-| Parameter | Description | Required |
-|:---|:---|:---|
-| `rpcUrl` | Base Mainnet RPC endpoint | ✅ |
-| `privateKey` | Relayer wallet private key (for settlement) | ✅ |
-| `recipient` | Treasury address to receive payments | ✅ |
-
-## 🔒 Security
-
-- **Non-custodial**: Funds flow directly from payer → treasury via on-chain escrow
-- **Gasless for payers**: Uses EIP-3009 `transferWithAuthorization` (USDC native)
-- **Zero-Leak**: No agent data is retained after settlement
-- **Atomic**: Payment and service delivery happen in a single request cycle
-
-## 🌐 Network Details
-
-| Parameter | Value |
-|:---|:---|
-| **Network** | Base Mainnet (Chain ID: 8453) |
-| **USDC Contract** | `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` |
-| **Escrow Contract** | `0x5d47070A36A37DAf417e64FF27a1e5B3F1c84efa` |
-| **Settlement** | Atomic, sub-second finality |
-
-## 🧩 MCP Server Integration
-
-Perfect for [Model Context Protocol](https://modelcontextprotocol.io) servers:
+### A. 3-Line Programmatic Client (`m2mFetch`)
+Call any of the `1,062` deterministic M2MCent nodes from Node.js, cron jobs, LangChain, or ElizaOS. `m2mFetch` automatically cascades authentication:
+1. **`passToken` / `M2MCENT_PASS`**: Uses your prepaid `m2m-pass-...` Bearer token (from `$0.50 USDC` or `$5` Card Pass at `https://m2mcent.com/deposito`).
+2. **`privateKey` / `EVM_PRIVATE_KEY`**: Automatically signs gasless EIP-3009 Base USDC authorizations on `HTTP 402`.
+3. **Zero-Config (`?freeTrial=true`)**: Works out-of-the-box for 2 free live calls/day with zero keys.
 
 ```typescript
-import express from 'express';
-import { X402Handler } from 'm2mcent-sdk';
+import { m2mFetch } from "m2mcent-sdk";
+
+// Clean HTML-to-Markdown ($0.008/page — no $19/mo Firecrawl subscription)
+const page = await m2mFetch("serp-markdown-crawler-mcp", {
+  url: "https://news.ycombinator.com",
+});
+console.log(page.data.markdown);
+
+// B2B Domain OSINT ($0.025/call)
+const company = await m2mFetch("b2b-company-enrich-mcp", { domain: "stripe.com" });
+
+// Base L2 Wallet KYT & OFAC Screening ($0.025/call)
+const kyt = await m2mFetch("web3-wallet-kyt-mcp", {
+  walletAddress: "0x8aaBAB75bE8825d0f5D514a9a5cBa04B7bF84920",
+});
+
+// Live Base Gas Oracle ($0.005/call)
+const gas = await m2mFetch("gas-pulse-mcp", { chainId: 8453 });
+```
+
+### B. Claude Desktop / Cursor MCP Server (4 Typed First-Class Tools)
+Exposes `crawl_to_markdown`, `enrich_company_osint`, `audit_wallet_kyt`, `get_base_gas_oracle`, `search_m2mcent_catalog`, and `execute_m2mcent_tool`:
+
+```json
+{
+  "mcpServers": {
+    "m2mcent": {
+      "command": "npx",
+      "args": ["-y", "m2mcent-mcp"],
+      "env": {
+        "M2MCENT_GATEWAY_URL": "https://api.m2mcent.com",
+        "M2MCENT_PASS": "m2m-pass-optional-from-m2mcent.com/deposito"
+      }
+    }
+  }
+}
+```
+
+---
+
+## 2. Monetize Your API (Express / Next.js x402 Paywall)
+
+Protect your own HTTP endpoints or MCP servers with non-custodial Base Mainnet USDC micropayments settled via `M2MCentEscrow` (`0x5d47070A36A37DAf417e64FF27a1e5B3F1c84efa`):
+
+```typescript
+import express from "express";
+import { X402Handler } from "m2mcent-sdk";
 
 const app = express();
 const x402 = new X402Handler({
-  rpcUrl: process.env.BASE_RPC_URL!,
+  rpcUrl: process.env.BASE_RPC_URL || "https://mainnet.base.org",
   privateKey: process.env.RELAYER_PRIVATE_KEY!,
-  recipient: process.env.TREASURY_ADDRESS!
+  recipient: process.env.TREASURY_ADDRESS!,
 });
 
-// Any MCP tool endpoint becomes monetizable
-app.post('/api/tools/analyze', x402.requirePayment("50000"), async (req, res) => {
-  const result = await runMCPTool(req.body);
-  res.json({ ...result, paymentTx: req.paymentTx });
+// Gate any route with an atomic Base USDC paywall ("8000" = $0.008 USDC)
+app.post("/api/analyze", x402.requirePayment("8000"), (req: any, res) => {
+  res.json({ result: "Deterministic analysis complete", txHash: req.paymentTx });
 });
 ```
 
-## 📊 Ecosystem
+---
 
-M2MCent powers **100+ production MCP servers** on Base Mainnet, processing real USDC micro-payments for AI-to-AI commerce.
+## Network & Contract Parameters
 
-## 📄 License
+| Parameter | Value |
+| :--- | :--- |
+| **Network** | Base Mainnet (`eip155:8453`, Chain ID `8453`) |
+| **USDC Contract** | `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` |
+| **M2MCent Smart Escrow V2** | `0x5d47070A36A37DAf417e64FF27a1e5B3F1c84efa` |
+| **Gateway & MCP Endpoint** | `https://api.m2mcent.com` (`/mcp`) |
 
-MIT © [M2MCent](https://github.com/Evozim/m2mcent-sdk)
+## License
+
+MIT © [M2MCent](https://m2mcent.com)

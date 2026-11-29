@@ -12,6 +12,7 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
+    "newLine": "lf",
     "resolveJsonModule": true,
     "moduleResolution": "node"
   },
