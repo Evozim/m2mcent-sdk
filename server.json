@@ -2,13 +2,45 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.Evozim/m2mcent",
   "title": "M2MCent x402 Universal MCP Gateway",
-  "description": "1,062 live x402 V2 & MCP microservices (OSINT, KYT, Gas, Markdown, ADS-B) paid in USDC on Base.",
+  "description": "Zero-Config MCP: Markdown ($0.008), B2B OSINT, Wallet KYT, Base Gas + 1,062 x402 V2 Base tools.",
   "websiteUrl": "https://m2mcent.com",
   "repository": {
     "url": "https://github.com/Evozim/m2mcent-sdk",
     "source": "github"
   },
-  "version": "2.1.0",
+  "version": "2.2.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "m2mcent-sdk",
+      "version": "1.0.8",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "M2MCENT_GATEWAY_URL",
+          "description": "M2MCent x402 Gateway URL (defaults to https://api.m2mcent.com)",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "M2MCENT_PASS",
+          "description": "Optional prepaid m2m-pass Bearer token from https://m2mcent.com/deposito (omit for 2 free calls/day)",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "EVM_PRIVATE_KEY",
+          "description": "Optional Base Mainnet EVM private key for automatic gasless EIP-3009 USDC per-call signing",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        }
+      ]
+    }
+  ],
   "remotes": [
     {
       "type": "streamable-http",
