@@ -19,7 +19,7 @@ function build402UpgradeGuide(slug: string, meta: Parsed402Challenge, reason: st
     priceUsdc: `$${meta.priceUsdc} USDC`,
     amountAtomic: meta.amountRaw,
     topupUrl,
-    message: `Free trial quota reached (2 free calls/day) or prepaid pass required for ${slug} ($${meta.priceUsdc} USDC/call). Unlock 60-100+ calls from $0.50 USDC (Base) or $5 Card Pass at ${topupUrl}`,
+    message: `Free trial quota reached (5 free calls/day) or prepaid pass required for ${slug} ($${meta.priceUsdc} USDC/call). Unlock 60-100+ calls from $0.50 USDC (Base) or Coinbase Onramp at ${topupUrl}`,
     mcpConfigSnippet: {
       mcpServers: {
         m2mcent: {
@@ -138,12 +138,12 @@ async function executeWithAuthCascade(
 
 const server = new McpServer({
   name: 'm2mcent-mcp',
-  version: '1.0.8',
+  version: '1.0.9',
 });
 
 server.tool(
   'crawl_to_markdown',
-  'Fetch any live public HTTP/HTTPS webpage and convert it into clean LLM-ready Markdown with extracted links and JSON-LD ($0.008 USDC/call; 2 free/day Zero-Config). No $19/mo Firecrawl subscription.',
+  'Fetch any live public HTTP/HTTPS webpage and convert it into clean LLM-ready Markdown with extracted links and JSON-LD ($0.008 USDC/call; 5 free/day Zero-Config). No $19/mo Firecrawl subscription.',
   {
     url: z
       .string()
@@ -173,7 +173,7 @@ server.tool(
 
 server.tool(
   'enrich_company_osint',
-  'Live B2B corporate domain OSINT: inspects DNS (A, MX, SPF, DMARC), TLS X.509 certificate issuer/expiry, mail provider, and cloud/CDN tech stack ($0.025 USDC/call; 2 free/day Zero-Config).',
+  'Live B2B corporate domain OSINT: inspects DNS (A, MX, SPF, DMARC), TLS X.509 certificate issuer/expiry, mail provider, and cloud/CDN tech stack ($0.025 USDC/call; 5 free/day Zero-Config).',
   {
     domain: z
       .string()
@@ -200,7 +200,7 @@ server.tool(
 
 server.tool(
   'audit_wallet_kyt',
-  'Screen an EVM 0x wallet or smart contract on Base Mainnet against OFAC SDN sanctions lists and Circle USDC on-chain blacklist, returning risk score (0-100), ETH balance, and tx count ($0.025 USDC/call; 2 free/day Zero-Config).',
+  'Screen an EVM 0x wallet or smart contract on Base Mainnet against OFAC SDN sanctions lists and Circle USDC on-chain blacklist, returning risk score (0-100), ETH balance, and tx count ($0.025 USDC/call; 5 free/day Zero-Config).',
   {
     address: z
       .string()
@@ -230,7 +230,7 @@ server.tool(
 
 server.tool(
   'get_base_gas_oracle',
-  'Read live Base Mainnet (chainId 8453) EIP-1559 base fee and P25/P50/P75/P99 priority fee percentiles in Gwei with congestion classification ($0.005 USDC/call; 2 free/day Zero-Config).',
+  'Read live Base Mainnet (chainId 8453) EIP-1559 base fee and P25/P50/P75/P99 priority fee percentiles in Gwei with congestion classification ($0.005 USDC/call; 5 free/day Zero-Config).',
   {
     chainId: z
       .number()

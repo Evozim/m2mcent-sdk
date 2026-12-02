@@ -15,7 +15,7 @@ export interface M2MFetchOptions {
   passToken?: string;
   /** EVM 0x private key for automatic off-chain EIP-3009 USDC signing on HTTP 402 */
   privateKey?: string;
-  /** Explicitly request ?freeTrial=true (2 free calls/day; default when no credentials set) */
+  /** Explicitly request ?freeTrial=true (5 free calls/day; default when no credentials set) */
   freeTrial?: boolean;
   /** Explicitly request ?dryRun=true ($0.00 schema validation & simulated sample) */
   dryRun?: boolean;

@@ -1,6 +1,6 @@
 {
   "name": "m2mcent-sdk",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "mcpName": "io.github.Evozim/m2mcent",
   "description": "Official M2MCent x402 Client, MCP Server & Express Paywall SDK. Consume 1,062 AI tools via m2mFetch() or monetize any API in 3 lines.",
   "main": "dist/index.js",

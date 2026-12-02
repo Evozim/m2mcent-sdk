@@ -8,12 +8,12 @@
     "url": "https://github.com/Evozim/m2mcent-sdk",
     "source": "github"
   },
-  "version": "2.2.0",
+  "version": "2.2.1",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "m2mcent-sdk",
-      "version": "1.0.8",
+      "version": "1.0.9",
       "transport": {
         "type": "stdio"
       },
@@ -26,7 +26,7 @@
         },
         {
           "name": "M2MCENT_PASS",
-          "description": "Optional prepaid m2m-pass Bearer token from https://m2mcent.com/deposito (omit for 2 free calls/day)",
+          "description": "Optional prepaid m2m-pass Bearer token from https://m2mcent.com/deposito (omit for 5 free calls/day)",
           "isRequired": false,
           "isSecret": true,
           "format": "string"

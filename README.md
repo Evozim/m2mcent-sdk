@@ -16,9 +16,9 @@ npm install m2mcent-sdk
 
 ### A. 3-Line Programmatic Client (`m2mFetch`)
 Call any of the `1,062` deterministic M2MCent nodes from Node.js, cron jobs, LangChain, or ElizaOS. `m2mFetch` automatically cascades authentication:
-1. **`passToken` / `M2MCENT_PASS`**: Uses your prepaid `m2m-pass-...` Bearer token (from `$0.50 USDC` or `$5` Card Pass at `https://m2mcent.com/deposito`).
+1. **`passToken` / `M2MCENT_PASS`**: Uses your prepaid `m2m-pass-...` Bearer token (from `$0.50 USDC` on Base or Coinbase Onramp at `https://m2mcent.com/deposito`).
 2. **`privateKey` / `EVM_PRIVATE_KEY`**: Automatically signs gasless EIP-3009 Base USDC authorizations on `HTTP 402`.
-3. **Zero-Config (`?freeTrial=true`)**: Works out-of-the-box for 2 free live calls/day with zero keys.
+3. **Zero-Config (`?freeTrial=true`)**: Works out-of-the-box for 5 free live calls/day with zero keys.
 
 ```typescript
 import { m2mFetch } from "m2mcent-sdk";
