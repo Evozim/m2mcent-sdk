@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "m2mcent",
+  "version": "2.2.1",
+  "description": "Zero-subscription MCP tools: crawl JS/HTML to clean Markdown ($0.008), B2B domain OSINT ($0.025), Web3 wallet KYT ($0.025), Base gas ($0.005), and live ADS-B flight tracking ($0.005). Includes 5 free calls/day with zero API keys.",
+  "author": {
+    "name": "M2MCent (Evozim)",
+    "url": "https://m2mcent.com"
+  },
+  "homepage": "https://m2mcent.com",
+  "repository": "https://github.com/Evozim/m2mcent-sdk",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "x402",
+    "markdown",
+    "web-scraping",
+    "osint",
+    "kyt",
+    "base",
+    "usdc"
+  ]
+}
