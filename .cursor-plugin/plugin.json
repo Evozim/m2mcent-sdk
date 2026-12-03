@@ -1,7 +1,7 @@
 {
   "name": "m2mcent",
   "displayName": "M2MCent",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "description": "Zero-subscription MCP tools: crawl JS/HTML to clean Markdown ($0.008), B2B domain OSINT ($0.025), Web3 wallet KYT ($0.025), Base gas ($0.005), and live ADS-B flight tracking ($0.005). Includes 5 free calls/day with zero API keys.",
   "author": {
     "name": "M2MCent (Evozim)",

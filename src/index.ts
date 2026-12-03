@@ -1,8 +1,10 @@
 import { ethers } from 'ethers';
 
 export const DEFAULT_GATEWAY_URL = 'https://api.m2mcent.com';
+export const DEFAULT_SAFE_TREASURY_ADDRESS = '0x8aaBAB75bE8825d0f5D514a9a5cBa04B7bF84920';
 export const DEFAULT_ESCROW_ADDRESS = '0x5d47070A36A37DAf417e64FF27a1e5B3F1c84efa';
 export const DEFAULT_USDC_BASE_ADDRESS = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
+export const DEFAULT_MAX_PAYMENT_USDC = 0.1;
 
 export interface X402Config {
   rpcUrl: string;
@@ -10,7 +12,14 @@ export interface X402Config {
   recipient: string;
 }
 
-export interface M2MFetchOptions {
+export interface PaymentGuardrails {
+  /** Maximum USDC allowed per HTTP 402 auto-sign call (default: M2MCENT_MAX_PAYMENT_USDC || 0.10 USDC) */
+  maxPaymentUsdc?: number;
+  /** Explicit recipient/escrow allowlist (defaults to official M2MCent Safe Treasury & Escrow V2) */
+  allowedRecipients?: string[];
+}
+
+export interface M2MFetchOptions extends PaymentGuardrails {
   /** Prepaid Session Pass token (m2m-pass-...) from https://m2mcent.com/deposito */
   passToken?: string;
   /** EVM 0x private key for automatic off-chain EIP-3009 USDC signing on HTTP 402 */
@@ -33,12 +42,54 @@ export interface Parsed402Challenge {
 }
 
 export function resolveM2MGatewayUrl(overrideUrl?: string): string {
-  return (
+  const raw = (
     overrideUrl ||
     process.env.M2MCENT_GATEWAY_URL ||
     process.env.GATEWAY_URL ||
     DEFAULT_GATEWAY_URL
-  ).replace(/\/+$/, '');
+  )
+    .trim()
+    .replace(/\/+$/, '');
+  const parsed = new URL(raw);
+  const isLocal = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+  if (parsed.protocol !== 'https:' && !(isLocal && parsed.protocol === 'http:')) {
+    throw new Error(`Unsafe M2MCent gateway URL protocol (${parsed.protocol}); HTTPS is required.`);
+  }
+  return raw;
+}
+
+export function resolveMaxPaymentAtomic(overrideMaxUsdc?: number): bigint {
+  const envVal = process.env.M2MCENT_MAX_PAYMENT_USDC;
+  const maxUsdc =
+    overrideMaxUsdc !== undefined
+      ? overrideMaxUsdc
+      : envVal !== undefined && envVal.trim() !== ''
+      ? Number(envVal)
+      : DEFAULT_MAX_PAYMENT_USDC;
+
+  if (!Number.isFinite(maxUsdc) || maxUsdc <= 0) {
+    throw new Error(`Invalid maxPaymentUsdc limit: ${maxUsdc}. Must be a positive finite number.`);
+  }
+  const atomic = BigInt(Math.round(maxUsdc * 1e6));
+  if (atomic <= 0n) {
+    throw new Error(`maxPaymentUsdc (${maxUsdc}) rounds to zero atomic USDC units.`);
+  }
+  return atomic;
+}
+
+export function resolveAllowedRecipients(overrideRecipients?: string[]): Set<string> {
+  const envRaw = process.env.M2MCENT_ALLOWED_RECIPIENTS;
+  const list =
+    Array.isArray(overrideRecipients) && overrideRecipients.length > 0
+      ? overrideRecipients
+      : envRaw && envRaw.trim() !== ''
+      ? envRaw
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : [DEFAULT_SAFE_TREASURY_ADDRESS, DEFAULT_ESCROW_ADDRESS];
+
+  return new Set(list.map((addr) => ethers.getAddress(addr)));
 }
 
 export function parseX402Challenge(
@@ -60,7 +111,7 @@ export function parseX402Challenge(
         return {
           amountRaw,
           priceUsdc: (Number(amountRaw) / 1e6).toFixed(3),
-          escrow: acc.escrow || acc.extra?.escrow || acc.payTo || DEFAULT_ESCROW_ADDRESS,
+          escrow: acc.payTo || acc.escrow || acc.extra?.escrow || DEFAULT_SAFE_TREASURY_ADDRESS,
           asset: acc.asset || DEFAULT_USDC_BASE_ADDRESS,
         };
       }
@@ -75,7 +126,7 @@ export function parseX402Challenge(
     return {
       amountRaw,
       priceUsdc: (Number(amountRaw) / 1e6).toFixed(3),
-      escrow: ch.escrow || ch.payTo || DEFAULT_ESCROW_ADDRESS,
+      escrow: ch.payTo || ch.escrow || DEFAULT_SAFE_TREASURY_ADDRESS,
       asset: ch.asset || DEFAULT_USDC_BASE_ADDRESS,
     };
   }
@@ -83,19 +134,47 @@ export function parseX402Challenge(
   return {
     amountRaw: '25000',
     priceUsdc: '0.025',
-    escrow: DEFAULT_ESCROW_ADDRESS,
+    escrow: DEFAULT_SAFE_TREASURY_ADDRESS,
     asset: DEFAULT_USDC_BASE_ADDRESS,
   };
 }
 
 export async function signEip3009PaymentHeader(
   privateKey: string,
-  meta: Parsed402Challenge
+  meta: Parsed402Challenge,
+  guardrails: PaymentGuardrails = {}
 ): Promise<string> {
+  const assetAddress = ethers.getAddress(meta.asset || DEFAULT_USDC_BASE_ADDRESS);
+  const expectedAsset = ethers.getAddress(DEFAULT_USDC_BASE_ADDRESS);
+  if (assetAddress !== expectedAsset) {
+    throw new Error(
+      `Refusing EIP-3009 auto-sign: unexpected asset ${assetAddress} (expected Base USDC ${expectedAsset}).`
+    );
+  }
+
+  const rawAmountStr = String(meta.amountRaw || '').trim();
+  if (!/^\d+$/.test(rawAmountStr)) {
+    throw new Error(`Refusing EIP-3009 auto-sign: non-integer amountRaw "${meta.amountRaw}".`);
+  }
+  const amountAtomic = BigInt(rawAmountStr);
+  const maxAtomic = resolveMaxPaymentAtomic(guardrails.maxPaymentUsdc);
+  if (amountAtomic <= 0n || amountAtomic > maxAtomic) {
+    throw new Error(
+      `Refusing EIP-3009 auto-sign: challenged ${(Number(amountAtomic) / 1e6).toFixed(6)} USDC exceeds maxPaymentUsdc limit (${(Number(maxAtomic) / 1e6).toFixed(6)} USDC). Adjust M2MCENT_MAX_PAYMENT_USDC if intentional.`
+    );
+  }
+
+  const toAddress = ethers.getAddress(meta.escrow || DEFAULT_SAFE_TREASURY_ADDRESS);
+  const allowedRecipients = resolveAllowedRecipients(guardrails.allowedRecipients);
+  if (!allowedRecipients.has(toAddress)) {
+    throw new Error(
+      `Refusing EIP-3009 auto-sign: recipient ${toAddress} is not in M2MCent allowed settlement recipients.`
+    );
+  }
+
   const cleanKey = privateKey.startsWith('0x') ? privateKey : `0x${privateKey}`;
   const wallet = new ethers.Wallet(cleanKey);
   const fromAddress = ethers.getAddress(wallet.address);
-  const toAddress = ethers.getAddress(meta.escrow || DEFAULT_ESCROW_ADDRESS);
   const validAfter = 0;
   const validBefore = Math.floor(Date.now() / 1000) + 3600;
   const nonce = ethers.hexlify(ethers.randomBytes(32));
@@ -104,7 +183,7 @@ export async function signEip3009PaymentHeader(
     name: 'USD Coin',
     version: '2',
     chainId: 8453,
-    verifyingContract: ethers.getAddress(meta.asset || DEFAULT_USDC_BASE_ADDRESS),
+    verifyingContract: assetAddress,
   };
 
   const types = {
@@ -121,7 +200,7 @@ export async function signEip3009PaymentHeader(
   const message = {
     from: fromAddress,
     to: toAddress,
-    value: BigInt(meta.amountRaw),
+    value: amountAtomic,
     validAfter,
     validBefore,
     nonce,
@@ -132,7 +211,7 @@ export async function signEip3009PaymentHeader(
   const authObj = {
     from: fromAddress,
     to: toAddress,
-    value: String(meta.amountRaw),
+    value: String(amountAtomic),
     validAfter,
     validBefore,
     nonce,
@@ -219,12 +298,15 @@ export async function m2mFetch<T = any>(
     }
   }
 
-  // 2. EIP-3009 Gasless Wallet Signing
+  // 2. EIP-3009 Gasless Wallet Signing (guarded by maxPaymentUsdc & recipient allowlist)
   if (privateKey && options.freeTrial !== true) {
     let res = await doPost(baseEndpoint);
     if (res.status === 402) {
       const meta = parseX402Challenge(res.headers, res.data);
-      const b64Sig = await signEip3009PaymentHeader(privateKey, meta);
+      const b64Sig = await signEip3009PaymentHeader(privateKey, meta, {
+        maxPaymentUsdc: options.maxPaymentUsdc,
+        allowedRecipients: options.allowedRecipients,
+      });
       res = await doPost(baseEndpoint, {
         'Payment-Signature': b64Sig,
         'x-payment': b64Sig,
@@ -242,7 +324,7 @@ export async function m2mFetch<T = any>(
   if (freeRes.status === 402) {
     const meta = parseX402Challenge(freeRes.headers, freeRes.data);
     throw new Error(
-      `FreeTrial quota exhausted (2/day) for ${slug} ($${meta.priceUsdc} USDC/call). Unlock 60-100+ calls from $0.50 USDC or $5 Card Pass at https://m2mcent.com/deposito?source=sdk&tool=${cleanSlug}`
+      `FreeTrial quota exhausted (5/day) for ${slug} ($${meta.priceUsdc} USDC/call). Unlock 60-100+ calls from $0.50 USDC or Coinbase Onramp at https://m2mcent.com/deposito?source=sdk&tool=${cleanSlug}`
     );
   }
   throw new Error(`M2MCent error (${freeRes.status}): ${JSON.stringify(freeRes.data)}`);

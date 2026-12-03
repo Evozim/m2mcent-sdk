@@ -2,8 +2,9 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
   "mcpServers": {
     "m2mcent": {
-      "type": "streamable-http",
-      "url": "https://api.m2mcent.com/mcp"
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "m2mcent-sdk"]
     }
   }
 }

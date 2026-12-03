@@ -1,10 +1,10 @@
-# M2MCent SDK (`m2mcent-sdk`) — Consume 1,062 AI Tools or Monetize Your API
+# M2MCent SDK (`m2mcent-sdk`) — Deterministic MCP Tools & x402 Payments
 
 [![npm version](https://img.shields.io/npm/v/m2mcent-sdk.svg)](https://www.npmjs.com/package/m2mcent-sdk)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Base Mainnet](https://img.shields.io/badge/Network-Base%20L2%20(8453)-0052FF.svg)](https://base.org)
 
-Official TypeScript/Node.js client, Zero-Config MCP stdio bridge, and Express x402 V2 paywall SDK for **M2MCent** (`https://api.m2mcent.com`).
+Official TypeScript/Node.js client, auditable stdio MCP server (`src/server.ts`), and Express x402 V2 paywall SDK for **M2MCent** (`https://api.m2mcent.com`).
 
 ```bash
 npm install m2mcent-sdk
@@ -12,13 +12,13 @@ npm install m2mcent-sdk
 
 ---
 
-## 1. Consume Tools (1-Step Client & MCP)
+## 1. Consume Tools (1-Step Client & Auditable MCP Server)
 
 ### A. 3-Line Programmatic Client (`m2mFetch`)
-Call any of the `1,062` deterministic M2MCent nodes from Node.js, cron jobs, LangChain, or ElizaOS. `m2mFetch` automatically cascades authentication:
+Call deterministic M2MCent endpoints from Node.js, cron jobs, LangChain, or ElizaOS. `m2mFetch` automatically cascades authentication:
 1. **`passToken` / `M2MCENT_PASS`**: Uses your prepaid `m2m-pass-...` Bearer token (from `$0.50 USDC` on Base or Coinbase Onramp at `https://m2mcent.com/deposito`).
-2. **`privateKey` / `EVM_PRIVATE_KEY`**: Automatically signs gasless EIP-3009 Base USDC authorizations on `HTTP 402`.
-3. **Zero-Config (`?freeTrial=true`)**: Works out-of-the-box for 5 free live calls/day with zero keys.
+2. **`privateKey` / `EVM_PRIVATE_KEY`**: Automatically signs gasless EIP-3009 Base USDC authorizations on `HTTP 402`, guarded by strict client-side spend caps (`M2MCENT_MAX_PAYMENT_USDC`, default **`0.10` USDC/call**), strict Base USDC contract verification (`0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`), and an official Safe Treasury / Escrow recipient allowlist.
+3. **Zero-Config (`?freeTrial=true`)**: Works out-of-the-box for **5 free live calls/day** with zero keys.
 
 ```typescript
 import { m2mFetch } from "m2mcent-sdk";
@@ -41,18 +41,19 @@ const kyt = await m2mFetch("web3-wallet-kyt-mcp", {
 const gas = await m2mFetch("gas-pulse-mcp", { chainId: 8453 });
 ```
 
-### B. Claude Desktop / Cursor MCP Server (4 Typed First-Class Tools)
-Exposes `crawl_to_markdown`, `enrich_company_osint`, `audit_wallet_kyt`, `get_base_gas_oracle`, `search_m2mcent_catalog`, and `execute_m2mcent_tool`:
+### B. Claude Desktop / Grok Build / Cursor MCP Server (Stdio)
+Exposes `crawl_to_markdown`, `enrich_company_osint`, `audit_wallet_kyt`, `get_base_gas_oracle`, `track_adsb_flights`, `search_m2mcent_catalog`, and `execute_m2mcent_tool`:
 
 ```json
 {
   "mcpServers": {
     "m2mcent": {
       "command": "npx",
-      "args": ["-y", "m2mcent-mcp"],
+      "args": ["-y", "m2mcent-sdk"],
       "env": {
         "M2MCENT_GATEWAY_URL": "https://api.m2mcent.com",
-        "M2MCENT_PASS": "m2m-pass-optional-from-m2mcent.com/deposito"
+        "M2MCENT_PASS": "m2m-pass-optional-from-m2mcent.com/deposito",
+        "M2MCENT_MAX_PAYMENT_USDC": "0.10"
       }
     }
   }

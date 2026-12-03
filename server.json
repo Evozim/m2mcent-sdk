@@ -2,25 +2,25 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.Evozim/m2mcent",
   "title": "M2MCent x402 Universal MCP Gateway",
-  "description": "Zero-Config MCP: Markdown ($0.008), B2B OSINT, Wallet KYT, Base Gas + 1,062 x402 V2 Base tools.",
+  "description": "Zero-Config auditable stdio MCP server: Markdown ($0.008), B2B OSINT ($0.025), Wallet KYT ($0.025), Base Gas ($0.005), ADS-B ($0.005). 5 free calls/day with spend-capped EIP-3009 USDC.",
   "websiteUrl": "https://m2mcent.com",
   "repository": {
     "url": "https://github.com/Evozim/m2mcent-sdk",
     "source": "github"
   },
-  "version": "2.2.1",
+  "version": "2.2.2",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "m2mcent-sdk",
-      "version": "1.0.9",
+      "version": "1.0.10",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
           "name": "M2MCENT_GATEWAY_URL",
-          "description": "M2MCent x402 Gateway URL (defaults to https://api.m2mcent.com)",
+          "description": "M2MCent HTTPS Gateway URL (defaults to https://api.m2mcent.com)",
           "isRequired": false,
           "format": "string"
         },
@@ -33,18 +33,18 @@
         },
         {
           "name": "EVM_PRIVATE_KEY",
-          "description": "Optional Base Mainnet EVM private key for automatic gasless EIP-3009 USDC per-call signing",
+          "description": "Optional Base Mainnet EVM private key for spend-capped gasless EIP-3009 USDC per-call signing",
           "isRequired": false,
           "isSecret": true,
           "format": "string"
+        },
+        {
+          "name": "M2MCENT_MAX_PAYMENT_USDC",
+          "description": "Per-call EIP-3009 auto-sign spend cap in USDC (defaults to 0.10 USDC)",
+          "isRequired": false,
+          "format": "string"
         }
       ]
-    }
-  ],
-  "remotes": [
-    {
-      "type": "streamable-http",
-      "url": "https://api.m2mcent.com/mcp"
     }
   ]
 }

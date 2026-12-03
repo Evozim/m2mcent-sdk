@@ -138,7 +138,7 @@ async function executeWithAuthCascade(
 
 const server = new McpServer({
   name: 'm2mcent-mcp',
-  version: '1.0.9',
+  version: '1.0.10',
 });
 
 server.tool(
@@ -363,10 +363,33 @@ server.tool(
   }
 );
 
+server.tool(
+  'track_adsb_flights',
+  'Track live commercial and private ADS-B aircraft telemetry by callsign, ICAO24 hex, or bounding box ($0.005 USDC/call; 5 free/day Zero-Config).',
+  {
+    callsign: z.string().optional().describe('Optional aircraft callsign or flight code (e.g. UAL123)'),
+    icao24: z.string().optional().describe('Optional 6-char hex ICAO24 transponder ID'),
+  },
+  async ({ callsign, icao24 }) => {
+    try {
+      const result = await executeWithAuthCascade('adsb-flight-tracker-mcp', {
+        ...(callsign ? { callsign: callsign.trim() } : {}),
+        ...(icao24 ? { icao24: icao24.trim() } : {}),
+      });
+      return {
+        isError: result.isError,
+        content: [{ type: 'text', text: JSON.stringify(result.data, null, 2) }],
+      };
+    } catch (err: any) {
+      return { isError: true, content: [{ type: 'text', text: 'Error: ' + err.message }] };
+    }
+  }
+);
+
 async function main() {
   const transport = new StdioServerTransport();
   await server.connect(transport);
-  console.error('M2MCent Universal Gateway MCP Server (v1.0.8) running on stdio');
+  console.error('M2MCent Universal Gateway MCP Server (v1.0.10) running on stdio');
 }
 
 main().catch((error) => {
